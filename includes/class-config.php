@@ -1,0 +1,92 @@
+<?php
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Reads the saved settings and answers "which service does this belong to?".
+ */
+class LXPS_Config {
+
+    const OPTION    = 'lxps_settings';
+    const POST_TYPE = 'project';
+
+    const DEFAULTS = [
+        'taxonomy'          => 'project_category',
+        // Term ID => service page ID. 0 means "not a service"; a missing term has not been decided yet.
+        'map'               => [],
+        // Service page ID => parent of its location pages. 0 means none; missing means the service page itself.
+        'location_parents'  => [],
+        'name_field'        => '',
+        'description_field' => '',
+        'area_field'        => 'location_state_abbreviation',
+        'city_field'        => 'project_city',
+        'state_field'       => 'project_state',
+        'zip_field'         => 'project_zip',
+    ];
+
+    public static function all(): array {
+        $saved = get_option( self::OPTION, [] );
+        return array_merge( self::DEFAULTS, is_array( $saved ) ? $saved : [] );
+    }
+
+    public static function get( string $key ) {
+        return self::all()[ $key ];
+    }
+
+    /** A saved field's text for a post, or '' when no field is chosen or it is empty. */
+    public static function field( string $setting, int $post_id ): string {
+        $key   = self::get( $setting );
+        $value = $key === '' ? '' : get_post_meta( $post_id, $key, true );
+        return is_scalar( $value ) ? trim( wp_strip_all_tags( (string) $value ) ) : '';
+    }
+
+    /** Published main service page IDs. */
+    public static function services(): array {
+        $ids = array_unique( array_filter( array_map( 'intval', self::get( 'map' ) ) ) );
+        return array_values( array_filter( $ids, fn( int $id ): bool => get_post_status( $id ) === 'publish' ) );
+    }
+
+    /** The page whose children are this service's location pages, or 0. */
+    public static function location_parent( int $service_id ): int {
+        return (int) ( self::get( 'location_parents' )[ $service_id ] ?? $service_id );
+    }
+
+    public static function is_location_page( WP_Post $page ): bool {
+        if ( ! $page->post_parent || in_array( $page->ID, self::services(), true ) ) {
+            return false;
+        }
+        return in_array( $page->post_parent, array_map( [ self::class, 'location_parent' ], self::services() ), true );
+    }
+
+    /** Main service page IDs for a project, from all of its categories. */
+    public static function project_services( int $project_id ): array {
+        $taxonomy = self::get( 'taxonomy' );
+        if ( ! is_object_in_taxonomy( self::POST_TYPE, $taxonomy ) ) {
+            return [];
+        }
+        $terms = get_the_terms( $project_id, $taxonomy );
+        if ( ! is_array( $terms ) ) {
+            return [];
+        }
+        $map = self::get( 'map' );
+        $ids = array_map( fn( WP_Term $term ): int => (int) ( $map[ $term->term_id ] ?? 0 ), $terms );
+        return array_values( array_intersect( self::services(), $ids ) );
+    }
+
+    /** Why a taxonomy can't be used, or '' if it can. */
+    public static function taxonomy_error( string $taxonomy ): string {
+        if ( ! post_type_exists( self::POST_TYPE ) ) {
+            return 'The "project" post type was not found. Is LifeX Project Gallery active?';
+        }
+        if ( ! taxonomy_exists( $taxonomy ) ) {
+            return sprintf( 'The taxonomy "%s" does not exist on this site.', $taxonomy );
+        }
+        if ( ! is_object_in_taxonomy( self::POST_TYPE, $taxonomy ) ) {
+            return sprintf( 'The taxonomy "%s" is not attached to projects.', $taxonomy );
+        }
+        $used = get_terms( [ 'taxonomy' => $taxonomy, 'hide_empty' => true, 'fields' => 'ids', 'number' => 1 ] );
+        if ( ! is_array( $used ) || ! $used ) {
+            return sprintf( 'The taxonomy "%s" has no categories in use.', $taxonomy );
+        }
+        return '';
+    }
+}
