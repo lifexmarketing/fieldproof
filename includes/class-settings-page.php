@@ -127,14 +127,17 @@ class LXPS_Settings_Page {
                 <?php if ( LXPS_Config::services() ) : ?>
                     <h2>Location pages</h2>
                     <p>Choose the parent page whose child pages are each service's location pages.</p>
-                    <table class="form-table" role="presentation">
-                    <?php foreach ( LXPS_Config::services() as $service_id ) : ?>
-                        <?php $id = 'lxps-parent-' . $service_id; ?>
-                        <tr>
-                            <th scope="row"><label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( get_the_title( $service_id ) ); ?></label></th>
-                            <td><?php $this->select( "location_parents][$service_id", $id, [ '' => 'The service page itself', 0 => 'No location pages' ] + $pages, $settings['location_parents'][ $service_id ] ?? '' ); ?></td>
-                        </tr>
-                    <?php endforeach; ?>
+                    <table class="widefat striped" style="max-width:900px">
+                        <thead><tr><th>Service Page</th><th>Parent for Location Pages</th></tr></thead>
+                        <tbody>
+                        <?php foreach ( LXPS_Config::services() as $service_id ) : ?>
+                            <?php $id = 'lxps-parent-' . $service_id; ?>
+                            <tr>
+                                <td><label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( get_the_title( $service_id ) ); ?></label></td>
+                                <td><?php $this->select( "location_parents][$service_id", $id, [ '' => 'The service page itself', 0 => 'No location pages' ] + $pages, $settings['location_parents'][ $service_id ] ?? '' ); ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
                     </table>
                 <?php endif; ?>
 
@@ -143,7 +146,7 @@ class LXPS_Settings_Page {
                     <tr>
                         <th scope="row">Placement</th>
                         <td>
-                            <label><input type="checkbox" name="<?php echo esc_attr( LXPS_Config::OPTION . '[links_auto]' ); ?>" value="1" <?php checked( $settings['links_auto'], '1' ); ?>> Link each project to its main service pages, after the project text</label>
+                            <label><input type="checkbox" name="<?php echo esc_attr( LXPS_Config::OPTION . '[links_auto]' ); ?>" value="1" <?php checked( $settings['links_auto'], '1' ); ?>> Link from each project to its main service pages, after the project text</label>
                             <p class="description">To place the links somewhere else, turn this off and use <code>[<?php echo esc_html( LXPS_Links::SHORTCODE ); ?>]</code>.</p>
                         </td>
                     </tr>
@@ -168,6 +171,7 @@ class LXPS_Settings_Page {
                 </table>
                 <?php submit_button(); ?>
             </form>
+            <?php LXPS_Overview::render(); ?>
         </div>
         <?php
     }
