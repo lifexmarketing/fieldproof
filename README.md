@@ -20,3 +20,21 @@ It needs Rank Math (Schema and Local SEO modules) and the `project` post type fr
 2. Check the taxonomy, then match each category to its main service page or to "Not a service".
 3. Save, and clear anything listed under **Status**.
 4. Turn off any other plugin that prints service or project schema.
+
+## Updates
+
+Sites look for new releases about twice a day and offer them on the normal Plugins and Updates screens. Nothing installs until someone clicks Update. **Check for updates** at the bottom of the settings page looks right away.
+
+- The repo must stay public. Sites read the latest release without a key and send nothing about themselves.
+- The plugin must be in the `lifex-project-schema` folder. Install it from `lifex-project-schema.zip` on the Releases page, not GitHub's "Download ZIP".
+- Versions before 1.3.0 can't update themselves, so those sites need one upload by hand.
+
+**To publish a release:**
+
+1. Change the version in the plugin header, and add a section for it to `CHANGELOG.md`.
+2. Push to `main`. Ordinary commits never reach client sites.
+3. Push a tag: `git tag v1.3.1`, then `git push origin v1.3.1`.
+
+`.github/workflows/release.yml` then checks the versions and the PHP, and publishes the release. Any problem stops it.
+
+Anyone who can push a `v*` tag or edit a release can run code on every site that updates. Keep two-factor sign-in on, and limit who has write access.

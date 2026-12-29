@@ -172,6 +172,7 @@ class LXPS_Settings_Page {
                 <?php submit_button(); ?>
             </form>
             <?php LXPS_Overview::render(); ?>
+            <?php LXPS_Updates::render(); ?>
         </div>
         <?php
     }
