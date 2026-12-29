@@ -21,6 +21,8 @@ class LXPS_Config {
         'city_field'        => 'project_city',
         'state_field'       => 'project_state',
         'zip_field'         => 'project_zip',
+        'links_auto'        => '1',
+        'links_label'       => 'Related services:',
     ];
 
     public static function all(): array {
@@ -37,6 +39,15 @@ class LXPS_Config {
         $key   = self::get( $setting );
         $value = $key === '' ? '' : get_post_meta( $post_id, $key, true );
         return is_scalar( $value ) ? trim( wp_strip_all_tags( (string) $value ) ) : '';
+    }
+
+    /** Plain text from a title or other HTML. */
+    public static function text( string $html ): string {
+        return trim( html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+    }
+
+    public static function service_name( int $page_id ): string {
+        return self::field( 'name_field', $page_id ) ?: self::text( get_the_title( $page_id ) );
     }
 
     /** Published main service page IDs. */

@@ -107,7 +107,7 @@ class LXPS_Schema {
         return array_filter( [
             '@type'    => 'Service',
             '@id'      => $url . '#service',
-            'name'     => LXPS_Config::field( 'name_field', $post_id ) ?: $this->text( get_the_title( $post_id ) ),
+            'name'     => LXPS_Config::service_name( $post_id ),
             'url'      => $url,
             'provider' => $provider,
         ] );
@@ -118,7 +118,7 @@ class LXPS_Schema {
         if ( $text === '' && class_exists( '\RankMath\Paper\Paper' ) ) {
             $text = (string) \RankMath\Paper\Paper::get()->get_description();
         }
-        return $this->text( $text );
+        return LXPS_Config::text( $text );
     }
 
     private function project( WP_Post $post, array $services, array $provider ): array {
@@ -128,12 +128,12 @@ class LXPS_Schema {
         return array_filter( [
             '@type'            => 'CreativeWork',
             '@id'              => $url . '#project',
-            'name'             => $this->text( get_the_title( $post ) ),
-            'description'      => $this->text( (string) \RankMath\Helper::replace_vars( '%excerpt%', $post ) ),
+            'name'             => LXPS_Config::text( get_the_title( $post ) ),
+            'description'      => LXPS_Config::text( (string) \RankMath\Helper::replace_vars( '%excerpt%', $post ) ),
             'url'              => $url,
             'image'            => $this->project_image( $post ),
             'datePublished'    => get_the_date( 'Y-m-d', $post ),
-            'genre'            => is_array( $terms ) && $terms ? $this->text( $terms[0]->name ) : '',
+            'genre'            => is_array( $terms ) && $terms ? LXPS_Config::text( $terms[0]->name ) : '',
             'locationCreated'  => $this->project_location( $post->ID ),
             'about'            => array_map( fn( int $id ): array => [ '@id' => get_permalink( $id ) . '#service' ], $services ),
             'provider'         => $provider,
@@ -165,9 +165,5 @@ class LXPS_Schema {
                 'postalCode'      => LXPS_Config::field( 'zip_field', $post_id ),
             ] ),
         ];
-    }
-
-    private function text( string $html ): string {
-        return trim( html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
     }
 }

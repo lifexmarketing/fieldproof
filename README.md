@@ -11,7 +11,8 @@ It needs Rank Math (Schema and Local SEO modules) and the `project` post type fr
 
 - Items are added to Rank Math's own schema block. On these pages they replace Rank Math's `Service` and project items as the page is displayed. Nothing saved in Rank Math changes, so deactivating the plugin brings the old items back.
 - Projects show city, state and ZIP code. Never add a street address or coordinates: these are people's homes.
-- The plugin adds nothing visible to any page and does not touch author schema.
+- Each project page also shows links to its main service pages, after the project text or wherever `[lifex_project_services]` is placed. Service and location pages never link back to projects.
+- Nothing else visible changes, and author schema is not touched.
 
 ## Setup
 

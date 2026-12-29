@@ -38,6 +38,9 @@ class LXPS_Settings_Page {
             $new[ $key ] = sanitize_text_field( $input[ $key ] ?? $old[ $key ] );
         }
 
+        $new['links_auto']  = empty( $input['links_auto'] ) ? '' : '1';
+        $new['links_label'] = sanitize_text_field( $input['links_label'] ?? $old['links_label'] );
+
         $new['location_parents'] = [];
         foreach ( (array) ( $input['location_parents'] ?? [] ) as $service_id => $parent_id ) {
             if ( $parent_id !== '' ) {
@@ -134,6 +137,21 @@ class LXPS_Settings_Page {
                     <?php endforeach; ?>
                     </table>
                 <?php endif; ?>
+
+                <h2>Links on project pages</h2>
+                <table class="form-table" role="presentation">
+                    <tr>
+                        <th scope="row">Placement</th>
+                        <td>
+                            <label><input type="checkbox" name="<?php echo esc_attr( LXPS_Config::OPTION . '[links_auto]' ); ?>" value="1" <?php checked( $settings['links_auto'], '1' ); ?>> Link each project to its main service pages, after the project text</label>
+                            <p class="description">To place the links somewhere else, turn this off and use <code>[<?php echo esc_html( LXPS_Links::SHORTCODE ); ?>]</code>.</p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="lxps-links_label">Text before the links</label></th>
+                        <td><input type="text" class="regular-text" id="lxps-links_label" name="<?php echo esc_attr( LXPS_Config::OPTION . '[links_label]' ); ?>" value="<?php echo esc_attr( $settings['links_label'] ); ?>"></td>
+                    </tr>
+                </table>
 
                 <h2>Fields</h2>
                 <p>Enter the ACF or project field name that holds each value.</p>

@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: LifeX Project Schema
- * Description: Connects gallery projects, service pages and location pages to the local business in Rank Math's schema.
- * Version:     1.0.0
+ * Description: Connects gallery projects, service pages and location pages to the local business in Rank Math's schema, and links projects to their service pages.
+ * Version:     1.1.0
  * Author:      LifeX Marketing
  * Author URI:  https://lifexmarketing.com
  * License:     GPL-3.0
@@ -17,10 +17,12 @@ define( 'LXPS_FILE', __FILE__ );
 
 require_once __DIR__ . '/includes/class-config.php';
 require_once __DIR__ . '/includes/class-schema.php';
+require_once __DIR__ . '/includes/class-links.php';
 require_once __DIR__ . '/includes/class-settings-page.php';
 
 add_action( 'plugins_loaded', function (): void {
     new LXPS_Schema();
+    new LXPS_Links();
     if ( is_admin() ) {
         new LXPS_Settings_Page();
     }
