@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+- The Updates screen shows which WordPress version the plugin was tested with.
+
 ## 1.3.0
 
 - New versions are offered on the Plugins and Updates screens, and install with one click.

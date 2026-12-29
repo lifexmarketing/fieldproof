@@ -58,6 +58,7 @@ file_put_contents( "$out/update.json", json_encode( [
     'version'      => $version,
     'requires'     => find( '/^ \* Requires at least:\s*(\S+)/m', $code, 'Requires at least header' ),
     'requires_php' => find( '/^ \* Requires PHP:\s*(\S+)/m', $code, 'Requires PHP header' ),
+    'tested'       => find( '/^ \* Tested up to:\s*(\S+)/m', $code, 'Tested up to header' ),
     'download_url' => "$repo/releases/download/$tag/" . SLUG . '.zip',
     'published'    => gmdate( 'Y-m-d' ),
     'notes'        => $notes,

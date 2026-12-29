@@ -2,13 +2,14 @@
 /**
  * Plugin Name: LifeX Project Schema
  * Description: Connects gallery projects, service pages and location pages to the local business in Rank Math's schema, and links projects to their service pages.
- * Version:     1.3.0
+ * Version:     1.3.1
  * Author:      LifeX Marketing
  * Author URI:  https://lifexmarketing.com
  * License:     GPL-3.0
  * Update URI:  https://github.com/lifexmarketing/fieldproof
  * Text Domain: lifex-project-schema
  * Requires at least: 6.0
+ * Tested up to: 7.2
  * Requires PHP: 8.0
  */
 

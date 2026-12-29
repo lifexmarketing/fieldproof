@@ -31,9 +31,9 @@ Sites look for new releases about twice a day and offer them on the normal Plugi
 
 **To publish a release:**
 
-1. Change the version in the plugin header, and add a section for it to `CHANGELOG.md`.
+1. Change the version in the plugin header (and "Tested up to" after testing with a newer WordPress), and add a section for it to `CHANGELOG.md`.
 2. Push to `main`. Ordinary commits never reach client sites.
-3. Push a tag: `git tag v1.3.1`, then `git push origin v1.3.1`.
+3. Push a tag: `git tag v1.3.2`, then `git push origin v1.3.2`.
 
 `.github/workflows/release.yml` then checks the versions and the PHP, and publishes the release. Any problem stops it.
 

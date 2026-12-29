@@ -34,6 +34,7 @@ class LXPS_Updates {
             'package'      => $release['download_url'],
             'requires'     => $release['requires'],
             'requires_php' => $release['requires_php'],
+            'tested'       => $release['tested'],
         ];
     }
 
@@ -54,6 +55,7 @@ class LXPS_Updates {
             'homepage'      => self::REPO,
             'requires'      => $release['requires'],
             'requires_php'  => $release['requires_php'],
+            'tested'        => $release['tested'],
             'last_updated'  => $release['published'],
             'download_link' => $release['download_url'],
             'sections'      => [ 'changelog' => '<h4>' . esc_html( $release['version'] ) . '</h4>' . wpautop( esc_html( $release['notes'] ) ) ],
@@ -87,13 +89,14 @@ class LXPS_Updates {
 
         $data    = json_decode( wp_remote_retrieve_body( $response ), true );
         $release = [];
-        foreach ( [ 'version', 'requires', 'requires_php', 'download_url', 'published', 'notes' ] as $key ) {
+        foreach ( [ 'version', 'requires', 'requires_php', 'tested', 'download_url', 'published', 'notes' ] as $key ) {
             $release[ $key ] = is_array( $data ) && is_string( $data[ $key ] ?? null ) ? $data[ $key ] : '';
         }
 
         $valid = preg_match( '/^\d{1,4}\.\d{1,4}\.\d{1,4}\z/', $release['version'] )
             && preg_match( '/^\d{1,3}\.\d{1,3}(\.\d{1,3})?\z/', $release['requires'] )
             && preg_match( '/^\d{1,3}\.\d{1,3}(\.\d{1,3})?\z/', $release['requires_php'] )
+            && preg_match( '/^(\d{1,3}\.\d{1,3}(\.\d{1,3})?)?\z/', $release['tested'] ) // Only a label, so it may be missing.
             // Only this repo's own zip for that very version is ever installed.
             && $release['download_url'] === self::REPO . "/releases/download/v{$release['version']}/" . self::SLUG . '.zip';
         return $valid ? $release : 'The release file on GitHub is not valid, so it was ignored.';
