@@ -20,11 +20,13 @@ class LXPS_Config {
         'name_field'        => '',
         'description_field' => '',
         'area_field'        => 'location_state_abbreviation',
+        'area_state_field'  => '',
         'city_field'        => 'project_city',
         'state_field'       => 'project_state',
         'zip_field'         => 'project_zip',
         'links_auto'        => '1',
         'links_label'       => 'Related services:',
+        'hide_authors'      => '1',
     ];
 
     public static function all(): array {
@@ -41,6 +43,13 @@ class LXPS_Config {
         $key   = self::get( $setting );
         $value = $key === '' ? '' : get_post_meta( $post_id, $key, true );
         return is_scalar( $value ) ? trim( wp_strip_all_tags( (string) $value ) ) : '';
+    }
+
+    /** The place a location page serves, such as "Greer, SC", or '' when it has none. */
+    public static function area( int $page_id ): string {
+        $area  = self::field( 'area_field', $page_id );
+        $state = self::field( 'area_state_field', $page_id );
+        return $area === '' || $state === '' ? $area : "$area, $state";
     }
 
     /** Plain text from a title or other HTML. */

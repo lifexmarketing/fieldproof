@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+
+- WordPress users are left out of the schema on every page and post, and the business is named as the author. This is on by default, with a setting to turn it off.
+- The state of a location page can come from its own field.
+
 ## 1.4.0
 
 - Main service pages without a project category can be added, so they and their location pages get schema too.

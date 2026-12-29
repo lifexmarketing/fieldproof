@@ -7,7 +7,8 @@ class LXPS_Settings_Page {
     const FIELDS = [
         'name_field'        => [ 'Service name', 'Leave blank to use the page title.' ],
         'description_field' => [ 'Service description', 'Leave blank to use the Rank Math meta description.' ],
-        'area_field'        => [ 'Area served (location pages)', 'For example "Greer, SC".' ],
+        'area_field'        => [ 'Area served (location pages)', 'The city or county, for example "Greer, SC" or "Carroll County".' ],
+        'area_state_field'  => [ 'Area served: state', 'Only if the state is in a field of its own. It is added after the city or county. Otherwise leave blank.' ],
         'city_field'        => [ 'Project city', 'A county, such as "Miami County", also works.' ],
         'state_field'       => [ 'Project state', '' ],
         'zip_field'         => [ 'Project ZIP code', 'Included where a project has one. Leave blank to leave ZIP codes out.' ],
@@ -39,6 +40,7 @@ class LXPS_Settings_Page {
         }
 
         $new['links_auto']  = empty( $input['links_auto'] ) ? '' : '1';
+        $new['hide_authors'] = empty( $input['hide_authors'] ) ? '' : '1';
         $new['links_label'] = sanitize_text_field( $input['links_label'] ?? $old['links_label'] );
 
         $new['location_parents'] = [];
@@ -186,6 +188,15 @@ class LXPS_Settings_Page {
                     </tr>
                 </table>
 
+                <h2>Authors</h2>
+                <table class="form-table" role="presentation"><tr>
+                    <th scope="row">Author schema</th>
+                    <td>
+                        <label><input type="checkbox" name="<?php echo esc_attr( LXPS_Config::OPTION . '[hide_authors]' ); ?>" value="1" <?php checked( $settings['hide_authors'], '1' ); ?>> Leave WordPress users out of the schema, and name the business as the author</label>
+                        <p class="description">Applies to every page and blog post. Turn this off if posts are written by the client's own staff. Names shown on the page itself do not change.</p>
+                    </td>
+                </tr></table>
+
                 <h2>Fields</h2>
                 <p>Enter the ACF or project field name that holds each value.</p>
                 <table class="form-table" role="presentation">
@@ -227,7 +238,7 @@ class LXPS_Settings_Page {
     private function pages(): array {
         $options = [];
         foreach ( get_pages( [ 'sort_column' => 'post_title' ] ) as $page ) {
-            if ( LXPS_Config::field( 'area_field', $page->ID ) === '' ) {
+            if ( LXPS_Config::area( $page->ID ) === '' ) {
                 $options[ $page->ID ] = sprintf( '%s (/%s)', $page->post_title ?: '(no title)', get_page_uri( $page ) );
             }
         }
@@ -249,7 +260,7 @@ class LXPS_Settings_Page {
         $missing = [];
         foreach ( array_unique( array_filter( array_map( [ 'LXPS_Config', 'location_parent' ], LXPS_Config::services() ) ) ) as $parent ) {
             foreach ( get_posts( [ 'post_type' => 'page', 'post_parent' => $parent, 'numberposts' => -1 ] ) as $page ) {
-                if ( LXPS_Config::is_location_page( $page ) && LXPS_Config::field( 'area_field', $page->ID ) === '' ) {
+                if ( LXPS_Config::is_location_page( $page ) && LXPS_Config::area( $page->ID ) === '' ) {
                     $missing[] = $page;
                 }
             }

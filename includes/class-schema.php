@@ -91,7 +91,7 @@ class LXPS_Schema {
             'mainEntityOfPage' => [ '@id' => get_permalink( $post ) . '#webpage' ],
         ];
 
-        $area = $role === 'location' ? LXPS_Config::field( 'area_field', $post->ID ) : '';
+        $area = $role === 'location' ? LXPS_Config::area( $post->ID ) : '';
         if ( $area !== '' ) {
             $item['areaServed'] = [
                 '@type' => LXPS_Config::is_county( $area ) ? 'AdministrativeArea' : 'City',
