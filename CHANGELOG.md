@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0
+
+- Author suppression also covers the author data that PowerPack, Beaver Builder and its theme add to project sliders, blog lists and blog posts.
+
 ## 1.5.0
 
 - WordPress users are left out of the schema on every page and post, and the business is named as the author. This is on by default, with a setting to turn it off.

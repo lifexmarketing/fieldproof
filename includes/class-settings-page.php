@@ -193,7 +193,7 @@ class LXPS_Settings_Page {
                     <th scope="row">Author schema</th>
                     <td>
                         <label><input type="checkbox" name="<?php echo esc_attr( LXPS_Config::OPTION . '[hide_authors]' ); ?>" value="1" <?php checked( $settings['hide_authors'], '1' ); ?>> Leave WordPress users out of the schema, and name the business as the author</label>
-                        <p class="description">Applies to every page and blog post. Turn this off if posts are written by the client's own staff. Names shown on the page itself do not change.</p>
+                        <p class="description">Applies to every page and blog post, including project sliders and blog lists made with Beaver Builder or PowerPack. Turn this off if posts are written by the client's own staff. Names shown on the page itself do not change.</p>
                     </td>
                 </tr></table>
 
