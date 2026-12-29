@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+- Main service pages without a project category can be added, so they and their location pages get schema too.
+- A project saved with a county instead of a city is described as a county.
+
 ## 1.3.1
 
 - The Updates screen shows which WordPress version the plugin was tested with.

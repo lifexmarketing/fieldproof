@@ -8,7 +8,7 @@ class LXPS_Settings_Page {
         'name_field'        => [ 'Service name', 'Leave blank to use the page title.' ],
         'description_field' => [ 'Service description', 'Leave blank to use the Rank Math meta description.' ],
         'area_field'        => [ 'Area served (location pages)', 'For example "Greer, SC".' ],
-        'city_field'        => [ 'Project city', '' ],
+        'city_field'        => [ 'Project city', 'A county, such as "Miami County", also works.' ],
         'state_field'       => [ 'Project state', '' ],
         'zip_field'         => [ 'Project ZIP code', 'Included where a project has one. Leave blank to leave ZIP codes out.' ],
     ];
@@ -48,10 +48,12 @@ class LXPS_Settings_Page {
             }
         }
 
+        $new['other_services'] = array_values( array_unique( array_filter( array_map( 'absint', (array) ( $input['other_services'] ?? $old['other_services'] ) ) ) ) );
+
         // With an unusable taxonomy there is no map to check against, so keep the old one for when it works again.
         if ( LXPS_Config::taxonomy_error( $new['taxonomy'] ) !== '' ) {
             $new['map'] = $old['map'];
-            return $new;
+            return $this->drop_bad_pages( $new, false );
         }
 
         // The form has no map rows when it was shown with an unusable taxonomy. Keep what was saved then too.
@@ -61,26 +63,40 @@ class LXPS_Settings_Page {
                 $new['map'][ (int) $term_id ] = absint( $page_id );
             }
         }
+        return $this->drop_bad_pages( $new, true );
+    }
 
-        // A location page can't stand in for a main service page.
+    /** Takes out chosen pages that can't be main service pages, and says why. */
+    private function drop_bad_pages( array $new, bool $check_map ): array {
         $parents = array_map(
             fn( int $id ): int => $new['location_parents'][ $id ] ?? $id,
-            array_filter( $new['map'] )
+            array_merge( array_filter( $new['map'] ), $new['other_services'] )
         );
-        foreach ( array_filter( $new['map'] ) as $term_id => $page_id ) {
-            $page   = get_post( $page_id );
-            $reason = '';
+        $problem = function ( int $page_id ) use ( $parents ): string {
+            $page = get_post( $page_id );
             if ( ! $page || $page->post_type !== 'page' || $page->post_status !== 'publish' ) {
-                $reason = 'the page chosen for it is not published';
-            } elseif ( $page->post_parent && in_array( $page->post_parent, $parents, true ) ) {
-                $reason = sprintf( '"%s" is a location page', $page->post_title );
+                return 'the page chosen is not published';
             }
+            // A location page can't stand in for a main service page.
+            return $page->post_parent && in_array( $page->post_parent, $parents, true ) ? sprintf( '"%s" is a location page', $page->post_title ) : '';
+        };
+
+        foreach ( $check_map ? array_filter( $new['map'] ) : [] as $term_id => $page_id ) {
+            $reason = $problem( $page_id );
             if ( $reason !== '' ) {
                 unset( $new['map'][ $term_id ] );
                 $name = get_term( $term_id )->name;
                 add_settings_error( LXPS_Config::OPTION, "map-$term_id", sprintf( '%s was not mapped: %s.', $name, $reason ) );
             }
         }
+        foreach ( $new['other_services'] as $i => $page_id ) {
+            $reason = $problem( $page_id );
+            if ( $reason !== '' ) {
+                unset( $new['other_services'][ $i ] );
+                add_settings_error( LXPS_Config::OPTION, "other-$page_id", sprintf( 'A service without projects was not added: %s.', $reason ) );
+            }
+        }
+        $new['other_services'] = array_values( $new['other_services'] );
         return $new;
     }
 
@@ -123,6 +139,20 @@ class LXPS_Settings_Page {
                         </tbody>
                     </table>
                 <?php endif; ?>
+
+                <h2>Services without a project category</h2>
+                <p>Add main service pages that are not in the service map, so they and their location pages get schema too. For more rows, save.</p>
+                <table class="widefat striped" style="max-width:900px">
+                    <thead><tr><th>Main service page</th></tr></thead>
+                    <tbody>
+                    <?php foreach ( array_merge( $settings['other_services'], array_fill( 0, 4, '' ) ) as $i => $page_id ) : ?>
+                        <tr><td>
+                            <label class="screen-reader-text" for="lxps-other-<?php echo (int) $i; ?>">Main service page <?php echo (int) $i + 1; ?></label>
+                            <?php $this->select( "other_services][$i", "lxps-other-$i", [ '' => '— None —' ] + $pages, $page_id ); ?>
+                        </td></tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
 
                 <?php if ( LXPS_Config::services() ) : ?>
                     <h2>Location pages</h2>

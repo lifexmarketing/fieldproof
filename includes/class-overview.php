@@ -47,7 +47,7 @@ class LXPS_Overview {
                 <rect class="box" x="1" y="1" width="228" height="108" rx="4"/>
                 <text class="title" x="17" y="30">Project</text>
                 <text x="17" y="54">Schema type: CreativeWork</text>
-                <text x="17" y="75">City, state and ZIP code,</text>
+                <text x="17" y="75">City or county, state, ZIP,</text>
                 <text x="17" y="94">never a street address</text>
 
                 <rect class="box" x="401" y="1" width="228" height="108" rx="4"/>

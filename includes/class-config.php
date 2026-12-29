@@ -13,6 +13,8 @@ class LXPS_Config {
         'taxonomy'          => 'project_category',
         // Term ID => service page ID. 0 means "not a service"; a missing term has not been decided yet.
         'map'               => [],
+        // Main service page IDs that no project category maps to.
+        'other_services'    => [],
         // Service page ID => parent of its location pages. 0 means none; missing means the service page itself.
         'location_parents'  => [],
         'name_field'        => '',
@@ -50,9 +52,9 @@ class LXPS_Config {
         return self::field( 'name_field', $page_id ) ?: self::text( get_the_title( $page_id ) );
     }
 
-    /** Published main service page IDs. */
+    /** Published main service page IDs, with and without a project category. */
     public static function services(): array {
-        $ids = array_unique( array_filter( array_map( 'intval', self::get( 'map' ) ) ) );
+        $ids = array_unique( array_filter( array_map( 'intval', array_merge( self::get( 'map' ), self::get( 'other_services' ) ) ) ) );
         return array_values( array_filter( $ids, fn( int $id ): bool => get_post_status( $id ) === 'publish' ) );
     }
 
@@ -81,6 +83,11 @@ class LXPS_Config {
         $map = self::get( 'map' );
         $ids = array_map( fn( WP_Term $term ): int => (int) ( $map[ $term->term_id ] ?? 0 ), $terms );
         return array_values( array_intersect( self::services(), $ids ) );
+    }
+
+    /** City names and county names need different schema. */
+    public static function is_county( string $place ): bool {
+        return (bool) preg_match( '/\bcounty\b/i', $place );
     }
 
     /** Why a taxonomy can't be used, or '' if it can. */

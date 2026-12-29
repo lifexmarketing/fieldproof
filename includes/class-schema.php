@@ -94,7 +94,7 @@ class LXPS_Schema {
         $area = $role === 'location' ? LXPS_Config::field( 'area_field', $post->ID ) : '';
         if ( $area !== '' ) {
             $item['areaServed'] = [
-                '@type' => preg_match( '/\bcounty\b/i', $area ) ? 'AdministrativeArea' : 'City',
+                '@type' => LXPS_Config::is_county( $area ) ? 'AdministrativeArea' : 'City',
                 'name'  => $area,
             ];
         }
@@ -148,19 +148,21 @@ class LXPS_Schema {
         return $id ? (string) wp_get_attachment_image_url( $id, 'full' ) : '';
     }
 
-    /** City, state and ZIP only. A street address or coordinates must never be added: these are people's homes. */
+    /** City (or county), state and ZIP only. A street address or coordinates must never be added: these are people's homes. */
     private function project_location( int $post_id ): array {
         $city  = LXPS_Config::field( 'city_field', $post_id );
         $state = LXPS_Config::field( 'state_field', $post_id );
         if ( $city === '' ) {
             return [];
         }
+        // A postal address has no place for a county, so a county is only the name of the area.
+        $county = LXPS_Config::is_county( $city );
         return [
-            '@type'   => 'Place',
+            '@type'   => $county ? 'AdministrativeArea' : 'Place',
             'name'    => $state === '' ? $city : "$city, $state",
             'address' => array_filter( [
                 '@type'           => 'PostalAddress',
-                'addressLocality' => $city,
+                'addressLocality' => $county ? '' : $city,
                 'addressRegion'   => $state,
                 'postalCode'      => LXPS_Config::field( 'zip_field', $post_id ),
             ] ),
