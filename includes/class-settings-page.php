@@ -7,7 +7,7 @@ class LXPS_Settings_Page {
     const FIELDS = [
         'name_field'        => [ 'Service name', 'Leave blank to use the page title.' ],
         'description_field' => [ 'Service description', 'Leave blank to use the Rank Math meta description.' ],
-        'area_field'        => [ 'Area served (location pages)', 'The city or county, for example "Greer, SC" or "Carroll County".' ],
+        'area_field'        => [ 'Area served (location pages)', 'The city or county, for example "Greer, SC" or "Carroll County". Where a page has none, the area comes from its title and address, such as "Decks – Greer" at /decks/greer-sc.' ],
         'area_state_field'  => [ 'Area served: state', 'Only if the state is in a field of its own. It is added after the city or county. Otherwise leave blank.' ],
         'city_field'        => [ 'Project city', 'A county, such as "Miami County", also works.' ],
         'state_field'       => [ 'Project state', '' ],
@@ -257,16 +257,34 @@ class LXPS_Settings_Page {
             $this->render_project_status();
         }
 
-        $missing = [];
+        $missing = $odd = $from_page = [];
         foreach ( array_unique( array_filter( array_map( [ 'LXPS_Config', 'location_parent' ], LXPS_Config::services() ) ) ) as $parent ) {
             foreach ( get_posts( [ 'post_type' => 'page', 'post_parent' => $parent, 'numberposts' => -1 ] ) as $page ) {
-                if ( LXPS_Config::is_location_page( $page ) && LXPS_Config::area( $page->ID ) === '' ) {
+                if ( ! LXPS_Config::is_location_page( $page ) ) {
+                    continue;
+                }
+                $area = LXPS_Config::area( $page->ID );
+                if ( $area === '' ) {
                     $missing[] = $page;
+                } elseif ( LXPS_Config::has_odd_state( $page->ID ) ) {
+                    $odd[] = $page;
+                } elseif ( LXPS_Config::field( 'area_field', $page->ID ) === '' ) {
+                    $from_page[] = $area;
                 }
             }
         }
+        if ( $from_page ) {
+            $this->notice( 'info', sprintf(
+                'Location pages that get their area from the page title and address: %d. Areas found: %s.',
+                count( $from_page ),
+                implode( '; ', array_unique( $from_page ) )
+            ) );
+        }
+        if ( $odd ) {
+            $this->notice( 'warning', 'Location pages where the state field does not hold a state. Check their area:', $odd );
+        }
         if ( $missing ) {
-            $this->notice( 'warning', 'Location pages with no area served:', $missing );
+            $this->notice( 'warning', 'Location pages with no area served. Fill in the field, or end the title with the place ("Decks – Greer") and the address with the same place and state (greer-sc):', $missing );
         }
 
         if ( ( (array) get_option( 'lxpg_settings', [] ) )['schema_enabled'] ?? '' ) {

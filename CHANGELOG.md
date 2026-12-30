@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- Location pages without an area served field get their area from the page title and address, when both name the same place. Status lists the areas found.
+- An area is no longer doubled when the state field already includes the city or county.
+- Child pages set to noindex, such as form confirmations, are no longer treated as location pages.
+
 ## 1.6.0
 
 - Author suppression also covers the author data that PowerPack, Beaver Builder and its theme add to project sliders, blog lists and blog posts.

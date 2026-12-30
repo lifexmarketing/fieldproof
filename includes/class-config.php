@@ -29,6 +29,21 @@ class LXPS_Config {
         'hide_authors'      => '1',
     ];
 
+    // As they appear at the end of a page address.
+    const STATES = [
+        'alabama' => 'AL', 'alaska' => 'AK', 'arizona' => 'AZ', 'arkansas' => 'AR', 'california' => 'CA',
+        'colorado' => 'CO', 'connecticut' => 'CT', 'delaware' => 'DE', 'district-of-columbia' => 'DC', 'florida' => 'FL',
+        'georgia' => 'GA', 'hawaii' => 'HI', 'idaho' => 'ID', 'illinois' => 'IL', 'indiana' => 'IN',
+        'iowa' => 'IA', 'kansas' => 'KS', 'kentucky' => 'KY', 'louisiana' => 'LA', 'maine' => 'ME',
+        'maryland' => 'MD', 'massachusetts' => 'MA', 'michigan' => 'MI', 'minnesota' => 'MN', 'mississippi' => 'MS',
+        'missouri' => 'MO', 'montana' => 'MT', 'nebraska' => 'NE', 'nevada' => 'NV', 'new-hampshire' => 'NH',
+        'new-jersey' => 'NJ', 'new-mexico' => 'NM', 'new-york' => 'NY', 'north-carolina' => 'NC', 'north-dakota' => 'ND',
+        'ohio' => 'OH', 'oklahoma' => 'OK', 'oregon' => 'OR', 'pennsylvania' => 'PA', 'rhode-island' => 'RI',
+        'south-carolina' => 'SC', 'south-dakota' => 'SD', 'tennessee' => 'TN', 'texas' => 'TX', 'utah' => 'UT',
+        'vermont' => 'VT', 'virginia' => 'VA', 'washington' => 'WA', 'west-virginia' => 'WV', 'wisconsin' => 'WI',
+        'wyoming' => 'WY',
+    ];
+
     public static function all(): array {
         $saved = get_option( self::OPTION, [] );
         return array_merge( self::DEFAULTS, is_array( $saved ) ? $saved : [] );
@@ -49,7 +64,90 @@ class LXPS_Config {
     public static function area( int $page_id ): string {
         $area  = self::field( 'area_field', $page_id );
         $state = self::field( 'area_state_field', $page_id );
-        return $area === '' || $state === '' ? $area : "$area, $state";
+        if ( $area === '' ) {
+            return self::area_from_page( $page_id );
+        }
+        // Either field may already hold the whole "Carroll County, IN".
+        $end = strrchr( $area, ',' );
+        if ( $state === '' || ( $end && sanitize_title( $end ) === sanitize_title( $state ) ) ) {
+            return $area;
+        }
+        return self::state_has_place( $area, $state ) ? $state : "$area, $state";
+    }
+
+    /** Whether the state field starts with the place and goes on. "New York" in both fields does not. */
+    private static function state_has_place( string $area, string $state ): bool {
+        return str_starts_with( sanitize_title( $state ), sanitize_title( $area ) . '-' );
+    }
+
+    /** Whether the state field holds something that is neither a state nor the place with its state. */
+    public static function has_odd_state( int $page_id ): bool {
+        $area  = self::field( 'area_field', $page_id );
+        $state = self::field( 'area_state_field', $page_id );
+        return $area !== '' && $state !== '' && self::state_code( $state ) === '' && ! self::state_has_place( $area, $state );
+    }
+
+    /** "IN" for "Indiana", "indiana" or "in", or '' when it is not a US state. */
+    private static function state_code( string $state ): string {
+        $slug = sanitize_title( $state );
+        $code = strtoupper( $slug );
+        return self::STATES[ $slug ] ?? ( in_array( $code, self::STATES, true ) ? $code : '' );
+    }
+
+    /**
+     * The area of a location page without the field: the place that ends its title ("Decks – Greer"),
+     * with the state that ends its address ("/decks/greer-sc"). '' unless both name the same place.
+     */
+    public static function area_from_page( int $page_id ): string {
+        $page = get_post( $page_id );
+        if ( ! $page || ! self::is_location_page( $page ) ) {
+            return '';
+        }
+        $parts = preg_split( '/\s+[–—-]\s+/u', self::text( $page->post_title ) );
+        $place = is_array( $parts ) && count( $parts ) > 1 ? trim( end( $parts ) ) : '';
+
+        // The title may name the state too: "Greer, SC", "Greer, South Carolina" or "Greer SC".
+        $title_state = '';
+        if ( preg_match( '/^(.+?)(?:\s*,\s*([^,]+)|\s+([A-Z]{2}))$/u', $place, $match ) ) {
+            $title_state = self::state_code( $match[3] ?? $match[2] );
+            if ( $title_state === '' ) {
+                return '';
+            }
+            $place = $match[1];
+        }
+
+        [ $address, $state ] = self::split_address( $page->post_name );
+        $slug = sanitize_title( $place );
+        if ( $slug === '' || $state === '' || ( $title_state !== '' && $title_state !== $state ) || ! self::ends_with_place( $address, $slug ) ) {
+            return '';
+        }
+        return "$place, $state";
+    }
+
+    /** Whether whole words at the end of the address spell the place. Spacing may differ: "LaPorte" and "la-porte". */
+    private static function ends_with_place( string $address, string $place ): bool {
+        $place = str_replace( '-', '', $place );
+        $end   = '';
+        foreach ( array_reverse( explode( '-', $address ) ) as $word ) {
+            $end = $word . $end;
+            if ( $end === $place ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Splits "charleston-west-virginia" into "charleston" and "WV". Both are '' when it does not end with a state. */
+    private static function split_address( string $address ): array {
+        $words = explode( '-', $address );
+        // Longest first, so West Virginia is not taken for Virginia.
+        for ( $length = min( 3, count( $words ) - 1 ); $length > 0; $length-- ) {
+            $state = self::state_code( implode( '-', array_slice( $words, -$length ) ) );
+            if ( $state !== '' ) {
+                return [ implode( '-', array_slice( $words, 0, -$length ) ), $state ];
+            }
+        }
+        return [ '', '' ];
     }
 
     /** Plain text from a title or other HTML. */
@@ -74,6 +172,10 @@ class LXPS_Config {
 
     public static function is_location_page( WP_Post $page ): bool {
         if ( ! $page->post_parent || in_array( $page->ID, self::services(), true ) ) {
+            return false;
+        }
+        // Form confirmations and the like can sit under a service page too.
+        if ( in_array( 'noindex', (array) get_post_meta( $page->ID, 'rank_math_robots', true ), true ) ) {
             return false;
         }
         return in_array( $page->post_parent, array_map( [ self::class, 'location_parent' ], self::services() ), true );
