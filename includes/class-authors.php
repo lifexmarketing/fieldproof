@@ -8,6 +8,9 @@ defined( 'ABSPATH' ) || exit;
  */
 class LXPS_Authors {
 
+    /** Whether Rank Math described this entry itself, and not only the page around it. */
+    private bool $entry_described = false;
+
     public function __construct() {
         // Last, so people added by Rank Math and any other plugin are already there.
         add_filter( 'rank_math/json_ld', [ $this, 'filter_graph' ], PHP_INT_MAX );
@@ -36,9 +39,16 @@ class LXPS_Authors {
         );
     }
 
-    /** The theme can't change only the author, but on a blog post it repeats what Rank Math already says. */
+    /**
+     * The theme can't change only the author, but on a blog post it repeats what Rank Math already says.
+     * It does the same on other post types, such as permit guides. Rank Math can be turned off for those,
+     * so there the theme's schema goes only when Rank Math's, printed earlier in the head, covers the entry.
+     */
     public function disable_theme_schema( $disabled ) {
-        return $disabled || ( is_singular( 'post' ) && $this->enabled() && \RankMath\Helper::is_module_active( 'rich-snippet' ) );
+        if ( $disabled || ! is_singular() || is_page() || ! $this->enabled() || ! \RankMath\Helper::is_module_active( 'rich-snippet' ) ) {
+            return $disabled;
+        }
+        return is_singular( 'post' ) || $this->entry_described;
     }
 
     public function filter_graph( $data ) {
@@ -48,6 +58,9 @@ class LXPS_Authors {
 
         $removed = [];
         foreach ( $data as $key => $item ) {
+            if ( is_array( $item ) && ! empty( $item['mainEntityOfPage'] ) ) {
+                $this->entry_described = true;
+            }
             if ( $this->has_type( $item, 'Person' ) ) {
                 $removed[] = $item['@id'] ?? '';
                 unset( $data[ $key ] );

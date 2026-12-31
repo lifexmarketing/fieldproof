@@ -14,7 +14,7 @@ It needs Rank Math (Schema and Local SEO modules) and the `project` post type fr
 - Each project page also shows links to its main service pages, after the project text or wherever `[lifex_project_services]` is placed. Service and location pages never link back to projects.
 - A location page without an area served field gets its area from the page itself: the place that ends its title ("Decks – Greer") and the state that ends its address (`/decks/greer-sc`). Both must name the same place, or the area is left out and the page is listed in Status. US states only.
 - Child pages that Rank Math sets to noindex, such as form confirmations, are not location pages.
-- WordPress users are left out of the schema on every page and post, and the business is named as the author. This covers Rank Math, PowerPack's Content Grid and Beaver Builder's Posts module. The Beaver Builder theme can't change only the author, so its own schema is turned off on blog posts, where Rank Math already describes the post. Turn this off under **Authors** if the client's own staff write the posts. Customers named in reviews are kept.
+- WordPress users are left out of the schema on every page and post, and the business is named as the author. This covers Rank Math, PowerPack's Content Grid and Beaver Builder's Posts module. The Beaver Builder theme can't change only the author, so its own schema is turned off on blog posts, and on custom post types where Rank Math already describes the entry. Turn this off under **Authors** if the client's own staff write the posts. Customers named in reviews are kept.
 - Nothing else visible changes.
 
 ## Setup

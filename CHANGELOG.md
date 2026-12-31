@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1
+
+- Author suppression also covers the Beaver Builder theme's schema on custom post types, such as permit guides, where Rank Math already describes the entry.
+
 ## 1.7.0
 
 - Location pages without an area served field get their area from the page title and address, when both name the same place. Status lists the areas found.
