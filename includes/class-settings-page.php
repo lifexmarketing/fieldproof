@@ -7,7 +7,7 @@ class LXPS_Settings_Page {
     const FIELDS = [
         'name_field'        => [ 'Service name', 'Leave blank to use the page title.' ],
         'description_field' => [ 'Service description', 'Leave blank to use the Rank Math meta description.' ],
-        'area_field'        => [ 'Area served (location pages)', 'The city or county, for example "Greer, SC" or "Carroll County". Where a page has none, the area comes from its title and address, such as "Decks – Greer" or "Decks in Greer, SC" at /decks/greer-sc.' ],
+        'area_field'        => [ 'Area served (location pages)', 'The city, county or state, for example "Greer, SC" or "Carroll County". Where a page has none, the area comes from its title and address, such as "Decks – Greer" at /decks/greer-sc, "Decks in Greer, SC" at /decks/greer, or "Decks in Ohio" at /decks/ohio.' ],
         'area_state_field'  => [ 'Area served: state', 'Only if the state is in a field of its own. It is added after the city or county. Otherwise leave blank.' ],
         'city_field'        => [ 'Project city', 'A county, such as "Miami County", also works.' ],
         'state_field'       => [ 'Project state', '' ],
@@ -50,6 +50,9 @@ class LXPS_Settings_Page {
             }
         }
 
+        $starts = $input['location_starts'] ?? $old['location_starts'];
+        $new['location_starts'] = $this->clean_starts( is_array( $starts ) ? $starts : explode( "\n", (string) $starts ) );
+
         $new['other_services'] = array_values( array_unique( array_filter( array_map( 'absint', (array) ( $input['other_services'] ?? $old['other_services'] ) ) ) ) );
 
         // With an unusable taxonomy there is no map to check against, so keep the old one for when it works again.
@@ -66,6 +69,24 @@ class LXPS_Settings_Page {
             }
         }
         return $this->drop_bad_pages( $new, true );
+    }
+
+    /** Accepts "deck-repair-", "/deck-repair-" or a whole web address, one per line. */
+    private function clean_starts( array $lines ): array {
+        $starts = [];
+        foreach ( $lines as $line ) {
+            $line  = strtolower( trim( (string) $line ) );
+            $start = trim( (string) preg_replace( '#^https?://[^/]*#', '', $line ), '/* ' );
+            if ( $start === '' ) {
+                continue;
+            }
+            if ( preg_match( '/[^a-z0-9%_-]/', $start ) ) {
+                add_settings_error( LXPS_Config::OPTION, 'start-' . md5( $start ), sprintf( '"%s" was not added to the top-level location pages. Enter the start of one page address, such as deck-repair-.', esc_html( $line ) ) );
+                continue;
+            }
+            $starts[] = $start;
+        }
+        return array_values( array_unique( $starts ) );
     }
 
     /** Takes out chosen pages that can't be main service pages, and says why. */
@@ -156,8 +177,8 @@ class LXPS_Settings_Page {
                     </tbody>
                 </table>
 
+                <h2>Location pages</h2>
                 <?php if ( LXPS_Config::services() ) : ?>
-                    <h2>Location pages</h2>
                     <p>Choose the parent page whose child pages are each service's location pages.</p>
                     <table class="widefat striped" style="max-width:900px">
                         <thead><tr><th>Service Page</th><th>Parent for Location Pages</th></tr></thead>
@@ -172,6 +193,14 @@ class LXPS_Settings_Page {
                         </tbody>
                     </table>
                 <?php endif; ?>
+
+                <table class="form-table" role="presentation"><tr>
+                    <th scope="row"><label for="lxps-location_starts">Top-level location pages</label></th>
+                    <td>
+                        <textarea class="regular-text code" rows="3" id="lxps-location_starts" name="<?php echo esc_attr( LXPS_Config::OPTION . '[location_starts]' ); ?>"><?php echo esc_textarea( implode( "\n", $settings['location_starts'] ) ); ?></textarea>
+                        <p class="description">Only for location pages that have no parent page. Enter how their addresses start, one per line, such as <code>deck-repair-</code> for /deck-repair-in-greer-sc. A page only counts when it also has an area served. Otherwise leave blank.</p>
+                    </td>
+                </tr></table>
 
                 <h2>Links on project pages</h2>
                 <table class="form-table" role="presentation">
@@ -257,21 +286,33 @@ class LXPS_Settings_Page {
             $this->render_project_status();
         }
 
-        $missing = $odd = $from_page = [];
-        foreach ( array_unique( array_filter( array_map( [ 'LXPS_Config', 'location_parent' ], LXPS_Config::services() ) ) ) as $parent ) {
-            foreach ( get_posts( [ 'post_type' => 'page', 'post_parent' => $parent, 'numberposts' => -1 ] ) as $page ) {
-                if ( ! LXPS_Config::is_location_page( $page ) ) {
-                    continue;
-                }
-                $area = LXPS_Config::area( $page->ID );
-                if ( $area === '' ) {
-                    $missing[] = $page;
-                } elseif ( LXPS_Config::has_odd_state( $page->ID ) ) {
-                    $odd[] = $page;
-                } elseif ( LXPS_Config::field( 'area_field', $page->ID ) === '' ) {
-                    $from_page[] = $area;
-                }
+        $missing = $odd = $from_page = $top = $left_out = [];
+        $parents = array_filter( array_map( [ 'LXPS_Config', 'location_parent' ], LXPS_Config::services() ) );
+        $starts  = LXPS_Config::get( 'location_starts' );
+        if ( $starts ) {
+            $parents[] = 0; // Top-level pages.
+        }
+        foreach ( $parents ? get_posts( [ 'post_type' => 'page', 'post_parent__in' => array_unique( $parents ), 'numberposts' => -1 ] ) : [] as $page ) {
+            if ( ! LXPS_Config::may_be_location_page( $page ) ) {
+                continue;
             }
+            $area = LXPS_Config::area( $page->ID );
+            if ( $area !== '' && ! $page->post_parent ) {
+                $top[] = $page;
+            }
+            if ( $area === '' ) {
+                $page->post_parent ? $missing[] = $page : $left_out[] = $page;
+            } elseif ( LXPS_Config::has_odd_state( $page->ID ) ) {
+                $odd[] = $page;
+            } elseif ( LXPS_Config::field( 'area_field', $page->ID ) === '' ) {
+                $from_page[] = LXPS_Config::area_type( $page->ID, $area ) === 'State' ? "$area (whole state)" : $area;
+            }
+        }
+        if ( $starts ) {
+            $this->notice( $top ? 'info' : 'warning', sprintf( 'Top-level location pages found: %d.', count( $top ) ) );
+        }
+        if ( $left_out ) {
+            $this->notice( 'info', 'Top-level pages that match by address but have no area served, so they are not treated as location pages. Check that none of these should be:', $left_out );
         }
         if ( $from_page ) {
             $this->notice( 'info', sprintf(
@@ -284,7 +325,7 @@ class LXPS_Settings_Page {
             $this->notice( 'warning', 'Location pages where the state field does not hold a state. Check their area:', $odd );
         }
         if ( $missing ) {
-            $this->notice( 'warning', 'Location pages with no area served. Fill in the field, or end the title with the place ("Decks – Greer" or "Decks in Greer, SC") and the address with the same place and state (greer-sc):', $missing );
+            $this->notice( 'warning', 'Location pages with no area served. Fill in the field, or end the title and the address with the same place, with the state in at least one of them ("Decks – Greer" at greer-sc, or "Decks in Greer, SC" at greer). For a whole state, the address must be only its name ("Decks in Ohio" at ohio):', $missing );
         }
 
         if ( ( (array) get_option( 'lxpg_settings', [] ) )['schema_enabled'] ?? '' ) {

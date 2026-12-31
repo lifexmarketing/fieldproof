@@ -12,7 +12,9 @@ It needs Rank Math (Schema and Local SEO modules) and the `project` post type fr
 - Items are added to Rank Math's own schema block. On these pages they replace Rank Math's `Service` and project items as the page is displayed. Nothing saved in Rank Math changes, so deactivating the plugin brings the old items back.
 - Projects show city (or county), state and ZIP code. Never add a street address or coordinates: these are people's homes.
 - Each project page also shows links to its main service pages, after the project text or wherever `[lifex_project_services]` is placed. Service and location pages never link back to projects.
-- A location page without an area served field gets its area from the page itself: the place that ends its title ("Decks – Greer") and the state that ends its address (`/decks/greer-sc`). Both must name the same place, or the area is left out and the page is listed in Status. US states only.
+- A location page without an area served field gets its area from the page itself: the place that ends its title ("Decks – Greer") and the state that ends its address (`/decks/greer-sc`). If the address has no state, the title must name it ("Decks in Greer, SC" at `/decks/greer`). Both must name the same place, or the area is left out and the page is listed in Status. US states only.
+- A page whose address is only a state (`/decks/ohio`) and whose title ends with the same state is for the whole state. A city named like a state must have its state in the address (`/decks/new-york-ny`), or it counts as the state.
+- Location pages are child pages of a main service page, or of another parent chosen in the settings. Pages without a parent count only if their address starts with a line in **Top-level location pages** and they have an area served.
 - Child pages that Rank Math sets to noindex, such as form confirmations, are not location pages.
 - WordPress users are left out of the schema on every page and post, and the business is named as the author. This covers Rank Math, PowerPack's Content Grid and Beaver Builder's Posts module. The Beaver Builder theme can't change only the author, so its own schema is turned off on blog posts, and on custom post types where Rank Math already describes the entry. Turn this off under **Authors** if the client's own staff write the posts. Customers named in reviews are kept.
 - Nothing else visible changes.
@@ -22,8 +24,9 @@ It needs Rank Math (Schema and Local SEO modules) and the `project` post type fr
 1. Activate the plugin and open **Settings → LifeX Project Schema**.
 2. Check the taxonomy, then match each category to its main service page or to "Not a service".
 3. Under **Services without a project category**, add any other main service pages.
-4. Save, and clear anything listed under **Status**.
-5. Turn off any other plugin that prints service or project schema.
+4. If location pages have no parent page, enter how their addresses start under **Top-level location pages**.
+5. Save, and clear anything listed under **Status**.
+6. Turn off any other plugin that prints service or project schema.
 
 ## Updates
 

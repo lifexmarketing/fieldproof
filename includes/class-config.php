@@ -17,6 +17,8 @@ class LXPS_Config {
         'other_services'    => [],
         // Service page ID => parent of its location pages. 0 means none; missing means the service page itself.
         'location_parents'  => [],
+        // How the addresses of location pages without a parent page start, such as "deck-repair-".
+        'location_starts'   => [],
         'name_field'        => '',
         'description_field' => '',
         'area_field'        => 'location_state_abbreviation',
@@ -96,45 +98,65 @@ class LXPS_Config {
 
     /**
      * The area of a location page without the field: the place that ends its title ("Decks – Greer" or
-     * "Decks in Greer, SC"), with the state that ends its address ("/decks/greer-sc"). A title can also be
-     * only the place and state ("Greer, SC"). '' unless the title and address name the same place.
+     * "Decks in Greer, SC"), with the state that ends its address ("/decks/greer-sc"). Without a state in the
+     * address, the title must name it ("Decks in Greer, SC" at "/decks/greer"). A title can also be only the
+     * place and state ("Greer, SC"). '' unless the title and address name the same place.
      */
     public static function area_from_page( int $page_id ): string {
         $page = get_post( $page_id );
-        if ( ! $page || ! self::is_location_page( $page ) ) {
+        if ( ! $page || ! self::may_be_location_page( $page ) ) {
             return '';
         }
-        [ $address, $state ] = self::split_address( $page->post_name );
-        if ( $state === '' ) {
-            return '';
-        }
-        $title = (string) preg_replace( '/\s+/u', ' ', self::text( $page->post_title ) ); // Also non-breaking spaces.
-        $parts = preg_split( '/\s+[–—-]\s+/u', $title ) ?: [ $title ];
-        $end   = trim( end( $parts ) );
+        $title  = (string) preg_replace( '/\s+/u', ' ', self::text( $page->post_title ) ); // Also non-breaking spaces.
+        $places = self::title_places( $title );
 
-        if ( count( $parts ) > 1 ) {
-            $place = self::matching_place( $end, $address, $state );
-            if ( $place !== '' ) {
-                return "$place, $state";
+        // A page for a whole state. First, so West Virginia is not taken for a place in Virginia.
+        if ( isset( self::STATES[ $page->post_name ] ) ) {
+            foreach ( [ ...$places, $title ] as $place ) {
+                if ( sanitize_title( $place ) === $page->post_name ) {
+                    return $place;
+                }
+            }
+            return '';
+        }
+
+        [ $address, $state ] = self::split_address( $page->post_name );
+        $in_address          = $state !== '';
+        if ( ! $in_address ) {
+            $address = $page->post_name;
+            $state   = self::state_code( (string) strrchr( $title, ',' ) );
+            if ( $state === '' ) {
+                return '';
             }
         }
-        // From the first "in" on, so "Decks in Lake in the Hills" is not cut down to "the Hills".
-        $words = preg_split( '/\s+in\s+/iu', $end ) ?: [];
-        while ( count( $words ) > 1 ) {
-            array_shift( $words );
-            $place = self::matching_place( implode( ' in ', $words ), $address, $state );
+        foreach ( $places as $place ) {
+            $place = self::matching_place( $place, $address, $state );
             if ( $place !== '' ) {
                 return "$place, $state";
             }
         }
         // Nothing marks a place here, so the title must name the state and match the whole address.
-        if ( count( $parts ) === 1 && str_contains( $title, ',' ) ) {
+        if ( ! $places && $in_address && str_contains( $title, ',' ) ) {
             $place = self::matching_place( $title, $address, $state );
             if ( $place !== '' && str_replace( '-', '', sanitize_title( $place ) ) === str_replace( '-', '', $address ) ) {
                 return "$place, $state";
             }
         }
         return '';
+    }
+
+    /** What could be the place in a title: the text after its last dash, then after each "in". */
+    private static function title_places( string $title ): array {
+        $parts  = preg_split( '/\s+[–—-]\s+/u', $title ) ?: [ $title ];
+        $end    = trim( end( $parts ) );
+        $places = count( $parts ) > 1 ? [ $end ] : [];
+        // From the first "in" on, so "Decks in Lake in the Hills" is not cut down to "the Hills".
+        $words = preg_split( '/\s+in\s+/iu', $end ) ?: [];
+        while ( count( $words ) > 1 ) {
+            array_shift( $words );
+            $places[] = implode( ' in ', $words );
+        }
+        return $places;
     }
 
     /** The place in "Greer", "Greer, SC", "Greer, South Carolina" or "Greer SC", or '' when the address names another. */
@@ -195,15 +217,29 @@ class LXPS_Config {
         return (int) ( self::get( 'location_parents' )[ $service_id ] ?? $service_id );
     }
 
+    /** A top-level page also needs an area, because a testimonials page can have an address that starts the same. */
     public static function is_location_page( WP_Post $page ): bool {
-        if ( ! $page->post_parent || in_array( $page->ID, self::services(), true ) ) {
+        return self::may_be_location_page( $page ) && ( $page->post_parent || self::area( $page->ID ) !== '' );
+    }
+
+    /** Whether a page is where location pages are, with or without an area. */
+    public static function may_be_location_page( WP_Post $page ): bool {
+        if ( $page->post_type !== 'page' || in_array( $page->ID, self::services(), true ) ) {
             return false;
         }
         // Form confirmations and the like can sit under a service page too.
         if ( in_array( 'noindex', (array) get_post_meta( $page->ID, 'rank_math_robots', true ), true ) ) {
             return false;
         }
-        return in_array( $page->post_parent, array_map( [ self::class, 'location_parent' ], self::services() ), true );
+        if ( $page->post_parent ) {
+            return in_array( $page->post_parent, array_map( [ self::class, 'location_parent' ], self::services() ), true );
+        }
+        foreach ( self::get( 'location_starts' ) as $start ) {
+            if ( str_starts_with( $page->post_name, $start ) ) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Main service page IDs for a project, from all of its categories. */
@@ -219,6 +255,16 @@ class LXPS_Config {
         $map = self::get( 'map' );
         $ids = array_map( fn( WP_Term $term ): int => (int) ( $map[ $term->term_id ] ?? 0 ), $terms );
         return array_values( array_intersect( self::services(), $ids ) );
+    }
+
+    /** The schema type of a location page's area. */
+    public static function area_type( int $page_id, string $area ): string {
+        // The address must be the state too: "New York" in the field can also be the city.
+        $slug = sanitize_title( $area );
+        if ( isset( self::STATES[ $slug ] ) && get_post( $page_id )->post_name === $slug ) {
+            return 'State';
+        }
+        return self::is_county( $area ) ? 'AdministrativeArea' : 'City';
     }
 
     /** City names and county names need different schema. */

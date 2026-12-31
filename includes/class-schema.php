@@ -94,7 +94,7 @@ class LXPS_Schema {
         $area = $role === 'location' ? LXPS_Config::area( $post->ID ) : '';
         if ( $area !== '' ) {
             $item['areaServed'] = [
-                '@type' => LXPS_Config::is_county( $area ) ? 'AdministrativeArea' : 'City',
+                '@type' => LXPS_Config::area_type( $post->ID, $area ),
                 'name'  => $area,
             ];
         }

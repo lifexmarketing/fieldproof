@@ -31,11 +31,11 @@ It adds to the schema Rank Math already prints. It needs Rank Math, with the Sch
 
 Limits to know:
 
-- Location pages are the published child pages of a main service page, or of another parent chosen in the settings. Child pages set to noindex are skipped.
+- Location pages are the published child pages of a main service page, or of another parent chosen in the settings. Location pages with no parent page can be included with the **Top-level location pages** setting (version 1.9.0 or newer), and don't need a main service page. Pages set to noindex are skipped.
 - The main service page must be **published**, or it and its location pages get nothing.
 - Projects must be the `project` post type from LifeX Project Gallery. Ordinary pages about past jobs don't count. **The plugin also works on a site with no projects**: services, location pages and author cleanup don't depend on them.
 - Each category maps to one service page. A project in several categories links to several services.
-- Areas are cities or counties in US states. A page for a whole state can't get an area from its title.
+- Areas are cities, counties or whole US states.
 - Links go from projects to services only, never back, and only within the same site.
 - Projects never show a street address or coordinates, because these are people's homes. Never suggest adding them.
 
@@ -47,7 +47,7 @@ Tell the user you're only looking and nothing will change. Then:
 2. **Save a "before" copy of every public page.** You need it for the final check, so don't skip it.
 3. **Business:** does Rank Math's schema contain a local business with a name, address and phone, or does it say Person?
 4. **Main service pages:** which exist, and what does each one actually offer? Read the text, not only the title.
-5. **Location pages:** which parent is each under? Record the exact WordPress title (not the Google title) and address of each.
+5. **Location pages:** which parent is each under, or is it top level (parent 0)? Record the exact WordPress title (not the Google title) and address of each.
 6. **Projects:** get the number, titles, descriptions, city, state and ZIP. The gallery's own filter or the `project_category-…` classes on project cards usually show the categories. The `project` type is often missing from `/wp-json/`, so go by the sitemap.
 7. **Location page cards:** record which projects each location page shows. They are often chosen by ZIP, city or category.
 8. **Existing schema:** look for Service or project schema from other tools, repeated `@id` values, people named as authors (also in the page's own markup, `itemtype="https://schema.org/Person"`), and "Written by" tags.
@@ -92,7 +92,11 @@ Then choose the settings for location pages:
 - "Decks in Greer, SC" or "Decks in Greer"
 - "Greer, SC", when that is the whole title
 
-The address must end with the same place and a state (`/decks/greer-sc/` or `/decks/greer-south-carolina/`). Only spacing may differ. For the "Greer, SC" style, the last part of the address must be only the place and state, like `greer-sc`. "Deck Builder Greer, SC" is not recognized, because nothing marks where the place starts.
+The address must end with the same place, and usually a state (`/decks/greer-sc/` or `/decks/greer-south-carolina/`). Only spacing may differ. If the address has no state (`/decks/greer/`), the title must name it: "Decks in Greer, SC" or "Decks – Greer, SC". For the "Greer, SC" style, the last part of the address must be only the place and state, like `greer-sc`. "Deck Builder Greer, SC" is not recognized, because nothing marks where the place starts.
+
+**Whole states:** "Decks in Ohio", "Decks – Ohio" or "Ohio" works when the last part of the address is only the state's full name (`/decks/ohio/`). Watch for cities named like states: a New York City page at `/decks/new-york/` would count as the state. It needs the state in its address (`new-york-ny`) or "New York, NY" in the area field.
+
+**Location pages with no parent page:** list the shortest address starts that cover them, such as `deck-repair-`. Then check every top-level page that begins the same way. Pages without an area (testimonials, costs) are left out automatically, but a blog-style page or a past job titled "… in Greer, SC" would count as a location page. Use a longer start, or a full page address, to avoid those.
 
 Two traps:
 
@@ -144,7 +148,7 @@ Unlinked projects are acceptable. They still get project schema.
 5. **Taxonomy:** usually `project_category`. If you change it, save before filling in the map. With no projects, leave it alone.
 6. **Service map:** set every category, using Not a service where agreed. Don't leave any at "Choose". With no projects, this section may not appear.
 7. **Services without a project category:** add main service pages that no category maps to. With no projects, add **every** main service page here, because this is the only place to choose them. Save. If you run out of rows, saving adds more.
-8. **Location pages:** this section appears after saving. Leave "The service page itself" unless the location pages sit under a different parent.
+8. **Location pages:** the parent table appears after saving. Leave "The service page itself" unless the location pages sit under a different parent. If location pages have no parent page, enter their address starts under **Top-level location pages**, one per line. Otherwise leave that blank.
 9. **Fields:** enter the settings from Phase 2.
 10. **Authors:** leave it ticked, unless the client's own staff write the posts and should be credited.
 11. Save, clear the site's cache if they can, and paste you the whole Status section.
@@ -157,9 +161,11 @@ What Status messages mean:
 | Categories with projects but no choice in the service map | Choose a page or Not a service for each |
 | The "project" post type was not found, or the taxonomy does not exist, isn't attached to projects, or has no categories in use | Expected on a site with no projects: ignore it. If the site does have projects, check that LifeX Project Gallery is active and the right taxonomy is chosen |
 | Projects are not linked to a service | Compare with the list you predicted. Only look into differences |
+| Top-level location pages found | Compare the number with the list from Phase 2 |
+| Top-level pages that match by address but have no area served | Normal for testimonials and the like. If a real location page is listed, fix its field, or its title and address |
 | Location pages with no area served | Fix the field, or the title and address |
 | Location pages where the state field does not hold a state | Check the value in that field |
-| Location pages that get their area from the page title and address | Normal when using titles. Check that the count and places are right |
+| Location pages that get their area from the page title and address | Normal when using titles. Check that the count and places are right, and that "whole state" is only on state pages |
 
 ## Phase 6: Check the live site
 
@@ -167,7 +173,7 @@ Fetch every page again with a fresh `?v=` number. Check all of them with a scrip
 
 - Every page loads, all schema is valid, and no `@id` is repeated on a page.
 - Each main service page and location page has exactly one Service, provided by the business.
-- Every location page has the right place **with its state**, and counties are marked as `AdministrativeArea`, not `City`.
+- Every location page has the right place **with its state**, counties are marked as `AdministrativeArea` and whole states as `State`, not `City`.
 - If the site has projects, every one has exactly one CreativeWork, the services its categories map to, matching visible links, the city, state and ZIP from its page, and no street address or coordinates.
 - No people in the schema, except customers named in reviews. No "Written by" tags.
 - Rank Math's other schema is the same as before (FAQs, videos, breadcrumbs and so on).

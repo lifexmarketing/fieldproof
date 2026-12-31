@@ -57,7 +57,7 @@ class LXPS_Overview {
                 <rect class="box" x="671" y="1" width="228" height="108" rx="4"/>
                 <text class="title" x="687" y="30">Location page</text>
                 <text x="687" y="54">Schema type: Service</text>
-                <text x="687" y="75">Area served: its city or county</text>
+                <text x="687" y="75">Area: its city, county or state</text>
 
                 <line class="link" x1="229" y1="38" x2="399" y2="38" marker-end="url(#lxps-arrow-link)"/>
                 <text class="link-label" x="312" y="28" text-anchor="middle">links to</text>

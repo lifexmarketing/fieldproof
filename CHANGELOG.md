@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.0
+
+- New setting, **Top-level location pages**, for location pages that have no parent page. It is empty by default. Pages that match but have no area served are listed in Status and left alone.
+- A location page for a whole state, such as "Decks in Ohio" at `/decks/ohio`, gets that state as its area served.
+- The state can come from the title when the address has none, such as "Decks in Greer, SC" at `/decks/greer`. Both must still name the same place.
+
 ## 1.8.0
 
 - Location page titles such as "Decks in Greer, SC", "Decks in Greer" and "Greer, SC" also give the area served. The address must still end with the same place and a state.
