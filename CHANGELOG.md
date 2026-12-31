@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0
+
+- Location page titles such as "Decks in Greer, SC", "Decks in Greer" and "Greer, SC" also give the area served. The address must still end with the same place and a state.
+- Non-breaking spaces in a title no longer carry over into the area.
+
 ## 1.7.1
 
 - Author suppression also covers the Beaver Builder theme's schema on custom post types, such as permit guides, where Rank Math already describes the entry.

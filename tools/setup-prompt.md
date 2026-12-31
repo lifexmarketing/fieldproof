@@ -86,7 +86,13 @@ Then choose the settings for location pages:
 | A field like "Greer, SC" on some pages only | That field name. Pages where it is empty use their titles | Blank |
 | No field | Blank, use titles | Blank |
 
-**Using titles:** the title must end with a spaced dash and the place ("Decks – Greer"), and the address must end with the same place and a state (`/decks/greer-sc/` or `/decks/greer-south-carolina/`). Only spacing may differ. "Decks in Greer, SC" is not recognized.
+**Using titles:** the plugin reads the WordPress title in any of these styles:
+
+- "Decks – Greer" or "Decks – Greer, SC" (a dash with a space on both sides)
+- "Decks in Greer, SC" or "Decks in Greer"
+- "Greer, SC", when that is the whole title
+
+The address must end with the same place and a state (`/decks/greer-sc/` or `/decks/greer-south-carolina/`). Only spacing may differ. For the "Greer, SC" style, the last part of the address must be only the place and state, like `greer-sc`. "Deck Builder Greer, SC" is not recognized, because nothing marks where the place starts.
 
 Two traps:
 

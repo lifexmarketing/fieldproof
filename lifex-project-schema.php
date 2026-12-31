@@ -2,7 +2,7 @@
 /**
  * Plugin Name: LifeX Project Schema
  * Description: Connects gallery projects, service pages and location pages to the local business in Rank Math's schema, and links projects to their service pages.
- * Version:     1.7.1
+ * Version:     1.8.0
  * Author:      LifeX Marketing
  * Author URI:  https://lifexmarketing.com
  * License:     GPL-3.0

@@ -95,33 +95,58 @@ class LXPS_Config {
     }
 
     /**
-     * The area of a location page without the field: the place that ends its title ("Decks – Greer"),
-     * with the state that ends its address ("/decks/greer-sc"). '' unless both name the same place.
+     * The area of a location page without the field: the place that ends its title ("Decks – Greer" or
+     * "Decks in Greer, SC"), with the state that ends its address ("/decks/greer-sc"). A title can also be
+     * only the place and state ("Greer, SC"). '' unless the title and address name the same place.
      */
     public static function area_from_page( int $page_id ): string {
         $page = get_post( $page_id );
         if ( ! $page || ! self::is_location_page( $page ) ) {
             return '';
         }
-        $parts = preg_split( '/\s+[–—-]\s+/u', self::text( $page->post_title ) );
-        $place = is_array( $parts ) && count( $parts ) > 1 ? trim( end( $parts ) ) : '';
+        [ $address, $state ] = self::split_address( $page->post_name );
+        if ( $state === '' ) {
+            return '';
+        }
+        $title = (string) preg_replace( '/\s+/u', ' ', self::text( $page->post_title ) ); // Also non-breaking spaces.
+        $parts = preg_split( '/\s+[–—-]\s+/u', $title ) ?: [ $title ];
+        $end   = trim( end( $parts ) );
 
-        // The title may name the state too: "Greer, SC", "Greer, South Carolina" or "Greer SC".
-        $title_state = '';
+        if ( count( $parts ) > 1 ) {
+            $place = self::matching_place( $end, $address, $state );
+            if ( $place !== '' ) {
+                return "$place, $state";
+            }
+        }
+        // From the first "in" on, so "Decks in Lake in the Hills" is not cut down to "the Hills".
+        $words = preg_split( '/\s+in\s+/iu', $end ) ?: [];
+        while ( count( $words ) > 1 ) {
+            array_shift( $words );
+            $place = self::matching_place( implode( ' in ', $words ), $address, $state );
+            if ( $place !== '' ) {
+                return "$place, $state";
+            }
+        }
+        // Nothing marks a place here, so the title must name the state and match the whole address.
+        if ( count( $parts ) === 1 && str_contains( $title, ',' ) ) {
+            $place = self::matching_place( $title, $address, $state );
+            if ( $place !== '' && str_replace( '-', '', sanitize_title( $place ) ) === str_replace( '-', '', $address ) ) {
+                return "$place, $state";
+            }
+        }
+        return '';
+    }
+
+    /** The place in "Greer", "Greer, SC", "Greer, South Carolina" or "Greer SC", or '' when the address names another. */
+    private static function matching_place( string $place, string $address, string $state ): string {
         if ( preg_match( '/^(.+?)(?:\s*,\s*([^,]+)|\s+([A-Z]{2}))$/u', $place, $match ) ) {
-            $title_state = self::state_code( $match[3] ?? $match[2] );
-            if ( $title_state === '' ) {
+            if ( self::state_code( $match[3] ?? $match[2] ) !== $state ) {
                 return '';
             }
             $place = $match[1];
         }
-
-        [ $address, $state ] = self::split_address( $page->post_name );
         $slug = sanitize_title( $place );
-        if ( $slug === '' || $state === '' || ( $title_state !== '' && $title_state !== $state ) || ! self::ends_with_place( $address, $slug ) ) {
-            return '';
-        }
-        return "$place, $state";
+        return $slug !== '' && self::ends_with_place( $address, $slug ) ? $place : '';
     }
 
     /** Whether whole words at the end of the address spell the place. Spacing may differ: "LaPorte" and "la-porte". */
