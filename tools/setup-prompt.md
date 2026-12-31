@@ -33,7 +33,7 @@ Limits to know:
 
 - Location pages are the published child pages of a main service page, or of another parent chosen in the settings. Child pages set to noindex are skipped.
 - The main service page must be **published**, or it and its location pages get nothing.
-- Projects must be the `project` post type from LifeX Project Gallery. Ordinary pages about past jobs don't count.
+- Projects must be the `project` post type from LifeX Project Gallery. Ordinary pages about past jobs don't count. **The plugin also works on a site with no projects**: services, location pages and author cleanup don't depend on them.
 - Each category maps to one service page. A project in several categories links to several services.
 - Areas are cities or counties in US states. A page for a whole state can't get an area from its title.
 - Links go from projects to services only, never back, and only within the same site.
@@ -55,9 +55,17 @@ Tell the user you're only looking and nothing will change. Then:
 ### Stop and ask the plugin's maintainer at LifeX if
 
 - Rank Math isn't the SEO plugin.
-- The site has no projects made with LifeX Project Gallery. The plugin can run without them, but Status always shows an error, and whether that's worth it is their decision.
 - Neither of the ways in Phase 2 can give the location pages a correct place.
-- The site needs something listed under the limits above.
+- The site needs something listed under the limits above. Having no projects is not a reason to stop; see below.
+
+### If you find no projects
+
+This doesn't block the setup. Check with the user before going on:
+
+1. Tell them you found no projects, and ask whether that's expected. Projects may exist but be unpublished or left out of the sitemap, or LifeX Project Gallery may be inactive. They can check for a Projects menu in the dashboard.
+2. If the site has ordinary pages about past jobs, mention them. Those pages get no project schema or "Related services" links unless someone moves them into LifeX Project Gallery. That is a separate job, and it doesn't have to happen first.
+3. Tell them what they still get (services, location pages, the business as author), and that Status will show an error about projects that they can ignore.
+4. Ask whether to go ahead without projects. If they say yes, continue and skip the steps about projects and categories. If projects are added later, come back to Phase 4 and fill in the service map.
 
 ## Phase 2: Find the fields
 
@@ -66,7 +74,7 @@ You can't see ACF field names from outside. Ask the user to:
 1. Edit one location page **under each main service**. Different services can use different templates, and some may have no fields at all.
 2. Find any field that holds the city or county, and copy its **exact value**. "Greer" and "Greer, SC" need different settings.
 3. Look up its **field name** (not the label) under ACF → Field Groups.
-4. Do the same on one project for city, state and ZIP. The usual names are `project_city`, `project_state` and `project_zip`.
+4. If the site has projects, do the same on one project for city, state and ZIP. The usual names are `project_city`, `project_state` and `project_zip`.
 
 Then choose the settings for location pages:
 
@@ -107,6 +115,8 @@ When they say it's done, fetch the pages again and check each item. Report what'
 
 ## Phase 4: Map categories to services
 
+**No projects?** Skip the map. Instead, agree with the user on the list of main service pages to add in Phase 5, step 7.
+
 Read each project's title and description against its categories. Then suggest a map as a table: category, number of projects, service page, reason.
 
 - Link as many projects as you honestly can. The test is whether a visitor who clicks through finds a page about that kind of work.
@@ -125,9 +135,9 @@ Unlinked projects are acceptable. They still get project schema.
 2. Check that a recent backup exists, or that the user is happy to go on without one. Deactivating the plugin brings the old schema back.
 3. Upload it at `/wp-admin/plugin-install.php?tab=upload` and activate it.
 4. Open **Settings → LifeX Project Schema** (`/wp-admin/options-general.php?page=lifex-project-schema`).
-5. **Taxonomy:** usually `project_category`. If you change it, save before filling in the map.
-6. **Service map:** set every category, using Not a service where agreed. Don't leave any at "Choose".
-7. **Services without a project category:** add main service pages that no category maps to. Save.
+5. **Taxonomy:** usually `project_category`. If you change it, save before filling in the map. With no projects, leave it alone.
+6. **Service map:** set every category, using Not a service where agreed. Don't leave any at "Choose". With no projects, this section may not appear.
+7. **Services without a project category:** add main service pages that no category maps to. With no projects, add **every** main service page here, because this is the only place to choose them. Save. If you run out of rows, saving adds more.
 8. **Location pages:** this section appears after saving. Leave "The service page itself" unless the location pages sit under a different parent.
 9. **Fields:** enter the settings from Phase 2.
 10. **Authors:** leave it ticked, unless the client's own staff write the posts and should be credited.
@@ -139,6 +149,7 @@ What Status messages mean:
 | --- | --- |
 | No local business found | Finish the Rank Math step in Phase 3 |
 | Categories with projects but no choice in the service map | Choose a page or Not a service for each |
+| The "project" post type was not found, or the taxonomy does not exist, isn't attached to projects, or has no categories in use | Expected on a site with no projects: ignore it. If the site does have projects, check that LifeX Project Gallery is active and the right taxonomy is chosen |
 | Projects are not linked to a service | Compare with the list you predicted. Only look into differences |
 | Location pages with no area served | Fix the field, or the title and address |
 | Location pages where the state field does not hold a state | Check the value in that field |
@@ -151,7 +162,7 @@ Fetch every page again with a fresh `?v=` number. Check all of them with a scrip
 - Every page loads, all schema is valid, and no `@id` is repeated on a page.
 - Each main service page and location page has exactly one Service, provided by the business.
 - Every location page has the right place **with its state**, and counties are marked as `AdministrativeArea`, not `City`.
-- Every project has exactly one CreativeWork, the services its categories map to, matching visible links, the city, state and ZIP from its page, and no street address or coordinates.
+- If the site has projects, every one has exactly one CreativeWork, the services its categories map to, matching visible links, the city, state and ZIP from its page, and no street address or coordinates.
 - No people in the schema, except customers named in reviews. No "Written by" tags.
 - Rank Math's other schema is the same as before (FAQs, videos, breadcrumbs and so on).
 - Visible text is the same except for "Related services" lines and changes the user made. Look into any other difference.
@@ -168,7 +179,7 @@ Give the user a short summary to save with the client's records:
 - Site, date and plugin version
 - Service map and field settings
 - Changes made on the site
-- Projects left unlinked, and why
+- Projects left unlinked, and why, or that the site had no projects at setup
 - Anything editors need to know, such as "project ZIPs choose the cards on location pages"
 
-New plugin versions appear on the normal WordPress Updates page and install only when someone clicks. After a Rank Math or Beaver Builder update, spot-check one service page, one location page and one project.
+New plugin versions appear on the normal WordPress Updates page and install only when someone clicks. After a Rank Math or Beaver Builder update, spot-check one service page, one location page and one project, if there are any.
